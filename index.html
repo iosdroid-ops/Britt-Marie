@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BRITT-MARIE: KÖR FÖR FAN! — Spelet</title>
+    <style>
+        :root {
+            --swe-blue: #005293;
+            --swe-yellow: #FECB00;
+            --danger-red: #ef4444;
+            --ica-red: #e3000b;
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #app-shell {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            height: 100%;
+            max-height: 920px;
+            background: #111827;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+        }
+
+        @media (min-width: 540px) {
+            #app-shell {
+                height: 96dvh;
+                border: 4px solid var(--swe-yellow);
+                border-radius: 20px;
+            }
+        }
+
+        /* TOP MISSION & TELEMETRY HUD */
+        .hud-top {
+            background: linear-gradient(180deg, #003865 0%, #005293 100%);
+            border-bottom: 3px solid var(--swe-yellow);
+            padding: 8px 12px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hud-row-1 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mission-pill {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(254, 203, 0, 0.6);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--swe-yellow);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hud-stats {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-box {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 3px 8px;
+            text-align: center;
+            min-width: 58px;
+        }
+
+        .stat-label {
+            font-size: 9px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+            display: block;
+        }
+
+        .stat-val {
+            font-size: 15px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            color: #fff;
+        }
+
+        .btn-icon {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: var(--swe-yellow);
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-icon:active {
+            transform: scale(0.94);
+        }
+
+        /* PROGRESS & PANIC BARS */
+        .bars-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .bar-wrap {
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            height: 18px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .bar-dist {
+            background: linear-gradient(90deg, #22c55e, #FECB00);
+        }
+
+        .bar-panic {
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
+        }
+
+        .bar-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+            text-shadow: 1px 1px 2px #000;
+            letter-spacing: 0.3px;
+            color: #fff;
+        }
+
+        /* CANVAS STAGE */
+        #stage-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            overflow: hidden;
+            background: #234d20;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUSBAND PASSENGER CAM & SPEECH BUBBLE */
+        #husband-hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 15;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            max-width: 92%;
+        }
+
+        #husband-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            border: 3px solid var(--swe-yellow);
+            background: #1e293b;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .shake-angry {
+            animation: angryShake 0.18s infinite;
+            border-color: #ef4444 !important;
+        }
+
+        @keyframes angryShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-3px, 2px) rotate(-4deg); }
+            75% { transform: translate(3px, -2px) rotate(4deg); }
+        }
+
+        #speech-bubble {
+            background: #ffffff;
+            color: #0f172a;
+            border: 3px solid #0f172a;
+            border-radius: 14px;
+            border-top-left-radius: 2px;
+            padding: 7px 11px;
+            font-weight: 900;
+            font-size: 13px;
+            line-height: 1.2;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+            text-transform: uppercase;
+            max-width: 260px;
+        }
+
+        #speech-bubble.yelling {
+            background: #fef08a;
+            border-color: #dc2626;
+            color: #b91c1c;
+            transform: scale(1.04);
+        }
+
+        /* BOTTOM ARCADE CONTROLS */
+        .controls-deck {
+            background: #0f172a;
+            border-top: 2px solid #334155;
+            padding: 8px 10px 12px 10px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.15fr 1.15fr;
+            gap: 8px;
+            z-index: 20;
+        }
+
+        .ctrl-btn {
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 14px;
+            padding: 10px 4px;
+            font-weight: 900;
+            font-size: 13px;
+            color: #fff;
+            background: #1e293b;
+            box-shadow: 0 4px 0 #020617;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+        }
+
+        .ctrl-btn:active, .ctrl-btn.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #020617;
+            filter: brightness(1.25);
+        }
+
+        .ctrl-brake {
+            background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+            border-color: #fca5a5;
+        }
+
+        .ctrl-gas {
+            background: linear-gradient(180deg, #15803d 0%, #14532d 100%);
+            border-color: #86efac;
+        }
+
+        .ctrl-icon {
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .ctrl-sub {
+            font-size: 9px;
+            opacity: 0.85;
+            letter-spacing: 0.4px;
+        }
+
+        /* OVERLAY MODALS (START & GAME OVER) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.92);
+            backdrop-filter: blur(6px);
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 16px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .badge-swe {
+            background: var(--swe-blue);
+            color: var(--swe-yellow);
+            border: 2px solid var(--swe-yellow);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .game-title {
+            font-size: 32px;
+            line-height: 1.02;
+            font-weight: 950;
+            margin: 8px 0 4px 0;
+            color: #fff;
+            text-shadow: 0 4px 0 var(--swe-blue), 0 7px 0 #000;
+            letter-spacing: -0.5px;
+        }
+
+        .game-title span {
+            color: var(--swe-yellow);
+            display: block;
+            font-size: 38px;
+        }
+
+        .objective-card {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid var(--swe-yellow);
+            border-radius: 16px;
+            padding: 12px;
+            width: 100%;
+            text-align: left;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .objective-header {
+            background: var(--ica-red);
+            color: #fff;
+            font-weight: 900;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            display: inline-block;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .objective-text {
+            font-size: 13px;
+            line-height: 1.4;
+            color: #f1f5f9;
+            margin: 0 0 8px 0;
+            font-weight: 600;
+        }
+
+        .rules-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .rule-item {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 6px 4px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .rule-item strong {
+            display: block;
+            color: var(--swe-yellow);
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(180deg, #FECB00 0%, #eab308 100%);
+            color: #002b4d;
+            border: 3px solid #fff;
+            border-radius: 16px;
+            padding: 15px 20px;
+            font-size: 20px;
+            font-weight: 950;
+            text-transform: uppercase;
+            box-shadow: 0 6px 0 #854d0e, 0 12px 24px rgba(254, 203, 0, 0.35);
+            cursor: pointer;
+            transition: transform 0.08s;
+        }
+
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #854d0e;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            background: #1e293b;
+            color: #f8fafc;
+            border: 2px solid #475569;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        /* KÖRKORT (DRIVER'S LICENSE) END CARD */
+        .korkort-card {
+            background: linear-gradient(135deg, #fce7f3 0%, #e0f2fe 50%, #fef9c3 100%);
+            color: #0f172a;
+            border: 3px solid #005293;
+            border-radius: 16px;
+            padding: 12px;
+            width: 100%;
+            text-align: left;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+        }
+
+        .korkort-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #005293;
+            padding-bottom: 4px;
+            margin-bottom: 8px;
+            font-weight: 900;
+            font-size: 12px;
+            color: #005293;
+        }
+
+        .korkort-body {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .korkort-photo {
+            width: 64px;
+            height: 76px;
+            background: #cbd5e1;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            flex-shrink: 0;
+        }
+
+        .korkort-fields {
+            font-size: 12px;
+            line-height: 1.35;
+            flex: 1;
+        }
+
+        .korkort-rank {
+            background: #005293;
+            color: #FECB00;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 900;
+            font-size: 13px;
+            margin-top: 6px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+    <!-- TOP HUD -->
+    <div class="hud-top">
+        <div class="hud-row-1">
+            <div class="mission-pill">
+                <span>🛒 MÅL: 1000m ICA MAXI</span>
+            </div>
+            <div class="hud-stats">
+                <div class="stat-box">
+                    <span class="stat-label">TID KVAR</span>
+                    <span id="hud-time" class="stat-val" style="color:#FECB00;">45.0s</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">FART</span>
+                    <span id="hud-speed" class="stat-val">0 km/h</span>
+                </div>
+                <button id="btn-horn" class="btn-icon" title="Tuta (H)">📯</button>
+                <button id="btn-mute" class="btn-icon" title="Ljud På/Av">🔊</button>
+            </div>
+        </div>
+
+        <div class="bars-grid">
+            <div class="bar-wrap" title="Avstånd till ICA Maxi">
+                <div id="bar-dist" class="bar-fill bar-dist"></div>
+                <div id="text-dist" class="bar-text">0 / 1000 m</div>
+            </div>
+            <div class="bar-wrap" title="Makens Panikmätare">
+                <div id="bar-panic" class="bar-fill bar-panic"></div>
+                <div id="text-panic" class="bar-text">PANIK: 0%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME CANVAS STAGE -->
+    <div id="stage-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- PASSENGER HUSBAND CAM -->
+        <div id="husband-hud">
+            <div id="husband-avatar">
+                <svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <rect width="100" height="100" fill="#1e293b"/>
+                    <!-- Shirt -->
+                    <path d="M15 100 C20 75, 80 75, 85 100 Z" fill="#005293"/>
+                    <path d="M38 78 L50 96 L62 78 Z" fill="#f8fafc"/>
+                    <!-- Head -->
+                    <ellipse cx="50" cy="48" rx="22" ry="25" fill="#fed7aa"/>
+                    <!-- Balding / Grey side hair -->
+                    <path d="M28 44 Q25 32 32 28 Q30 40 31 46 Z" fill="#94a3b8"/>
+                    <path d="M72 44 Q75 32 68 28 Q70 40 69 46 Z" fill="#94a3b8"/>
+                    <!-- Glasses -->
+                    <rect x="33" y="38" width="14" height="10" rx="2" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+                    <rect x="53" y="38" width="14" height="10" rx="2" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+                    <line x1="47" y1="42" x2="53" y2="42" stroke="#0f172a" stroke-width="2"/>
+                    <circle cx="40" cy="43" r="2.5" fill="#0f172a"/>
+                    <circle cx="60" cy="43" r="2.5" fill="#0f172a"/>
+                    <!-- Angry Eyebrows -->
+                    <line x1="33" y1="33" x2="46" y2="37" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="67" y1="33" x2="54" y2="37" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Shouting Mouth -->
+                    <ellipse id="husband-mouth" cx="50" cy="60" rx="9" ry="7" fill="#991b1b" stroke="#0f172a" stroke-width="2"/>
+                    <rect x="44" y="55" width="12" height="3" fill="#fff"/>
+                </svg>
+            </div>
+            <div id="speech-bubble">
+                "BRITT-MARIE, KÖR FÖR FAN! ICA STÄNGER SNART!"
+            </div>
+        </div>
+
+        <!-- START / ONBOARDING SCREEN -->
+        <div id="screen-start" class="overlay-screen">
+            <div class="badge-swe">🇸🇪 SVENSK TRAFIKSIMULATOR 2026</div>
+
+            <div>
+                <h1 class="game-title">
+                    BRITT-MARIE:
+                    <span>KÖR FÖR FAN!</span>
+                </h1>
+            </div>
+
+            <div class="objective-card">
+                <div class="objective-header">🎯 DITT UPPDRAG</div>
+                <p class="objective-text">
+                    Kör Volvon <strong>1 000 meter till ICA Maxi</strong> innan tiden (45s) tar slut!
+                    Håll gasen i botten — kör du för sakta skriker maken <em>"Britt-Marie, kör för fan!"</em> och panikmätaren stiger!
+                </p>
+
+                <div class="rules-grid">
+                    <div class="rule-item">
+                        <span style="font-size:20px;">🫎🚜🚧</span>
+                        <strong>VÄJ FÖR HINDER</strong>
+                        <span>Krock = "FAN!" & tappad fart</span>
+                    </div>
+                    <div class="rule-item">
+                        <span style="font-size:20px;">☕🥐</span>
+                        <strong>FIKA = TURBO</strong>
+                        <span>Sänker panik & ger extra fart</span>
+                    </div>
+                    <div class="rule-item">
+                        <span style="font-size:20px;">🌲</span>
+                        <strong>WUNDERBAUM</strong>
+                        <span>Skyddar mot 1 krock!</span>
+                    </div>
+                </div>
+
+                <div style="margin-top:10px; font-size:11px; color:#cbd5e1; text-align:center; background:rgba(0,0,0,0.35); padding:6px; border-radius:8px;">
+                    <strong>Kontroller:</strong> Piltangenter / WASD eller knapparna längst ner • <strong>H</strong> = Tuta
+                </div>
+            </div>
+
+            <div style="width:100%;">
+                <button id="btn-start" class="btn-primary">
+                    🚗 STARTA VOLVON & KÖR!
+                </button>
+                <div style="font-size:11px; color:#94a3b8; margin-top:6px;">
+                    🔊 Slå på ljudet för autentiskt svenskt röstkaos & "Kör för fan"-rytm!
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME OVER / KÖRKORT SUMMARY SCREEN -->
+        <div id="screen-end" class="overlay-screen hidden">
+            <div id="end-badge" class="badge-swe">SLUT PÅ FÄRDEN</div>
+
+            <div>
+                <h2 id="end-title" class="game-title" style="font-size:28px;">
+                    DU NÅDDE ICA MAXI!
+                </h2>
+                <p id="end-quote" style="font-size:13px; color:#fde047; font-weight:800; margin:4px 0;">
+                    "Snyggt kört Britt-Marie! Nu hinner vi köpa falukorv!"
+                </p>
+            </div>
+
+            <!-- SVENSKT KÖRKORT CARD -->
+            <div class="korkort-card">
+                <div class="korkort-top">
+                    <span>🇸🇪 KÖRKORT • SVERIGE</span>
+                    <span>TRAFIKVERKET</span>
+                </div>
+                <div class="korkort-body">
+                    <div class="korkort-photo" id="license-emoji">👵🚗</div>
+                    <div class="korkort-fields">
+                        <div><strong>1. EFTERNAMN:</strong> SVENSSON</div>
+                        <div><strong>2. FÖRNAMN:</strong> BRITT-MARIE</div>
+                        <div><strong>3. STRÄCKA:</strong> <span id="res-dist">0 m</span> / 1000 m</div>
+                        <div><strong>4. TID / KROCKAR:</strong> <span id="res-time">0s</span> • <span id="res-crashes">0 st</span></div>
+                        <div class="korkort-rank" id="res-rank">RALLY-BRITT-MARIE!</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="width:100%;">
+                <button id="btn-restart" class="btn-primary">
+                    🔄 KÖR IGEN FÖR FAN!
+                </button>
+                <button id="btn-share" class="btn-secondary">
+                    📋 KOPIERA DITT KÖRKORTSRESULTAT
+                </button>
+                <div id="share-msg" style="font-size:11px; color:#4ade80; font-weight:700; height:16px; margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM TOUCH & KEYBOARD CONTROLS -->
+    <div class="controls-deck">
+        <button id="ctrl-left" class="ctrl-btn">
+            <span class="ctrl-icon">⬅️</span>
+            <span class="ctrl-sub">VÄNSTER</span>
+        </button>
+        <button id="ctrl-right" class="ctrl-btn">
+            <span class="ctrl-icon">➡️</span>
+            <span class="ctrl-sub">HÖGER</span>
+        </button>
+        <button id="ctrl-brake" class="ctrl-btn ctrl-brake">
+            <span class="ctrl-icon">🛑</span>
+            <span class="ctrl-sub">BROMSA (S)</span>
+        </button>
+        <button id="ctrl-gas" class="ctrl-btn ctrl-gas">
+            <span class="ctrl-icon">🔥</span>
+            <span class="ctrl-sub">GASA! (W/↑)</span>
+        </button>
+    </div>
+</div>
+
+<script>
+/**
+ * BRITT-MARIE: KÖR FÖR FAN!
+ * Self-contained single-file arcade driving game with:
+ * - Swedish SpeechSynthesis ("FAN!" on impact, "Britt-Marie, kör för fan!" when slow)
+ * - Web Audio API procedural sound effects (engine hum, crash, horn, pickup, and viral meme cadence beat)
+ * - Clear 1000m ICA Maxi objective with timer, panic meter, and Swedish Driver's License grading.
+ */
+
+// ==========================================
+// 1. SWEDISH AUDIO & SPEECH ENGINE
+// ==========================================
+class SwedishSoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.swedishVoice = null;
+        this.bgmInterval = null;
+        this.bgmStep = 0;
+        this.engineOsc = null;
+        this.engineGain = null;
+        this.lastSpeechTime = 0;
+
+        this.loadVoices();
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+        }
+    }
+
+    loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        // Prefer Swedish voice (sv-SE), fallback to any sv voice
+        this.swedishVoice =
+            voices.find(v => v.lang && v.lang.toLowerCase() === 'sv-se') ||
+            voices.find(v => v.lang && v.lang.toLowerCase().startsWith('sv')) ||
+            null;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                this.ctx = new AudioCtx();
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+        this.startEngineHum();
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+            this.stopBgm();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (this.engineGain && this.ctx) {
+                this.engineGain.gain.setValueAtTime(0, this.ctx.currentTime);
+            }
+        } else {
+            if (state.running) this.startBgm();
+        }
+        return this.muted;
+    }
+
+    speak(text, priority = false, pitch = 1.05, rate = 1.15) {
+        if (this.muted || !('speechSynthesis' in window)) return;
+        const now = performance.now();
+        if (!priority && now - this.lastSpeechTime < 2600) return;
+
+        try {
+            if (priority) {
+                window.speechSynthesis.cancel();
+            }
+            const utter = new SpeechSynthesisUtterance(text);
+            if (this.swedishVoice) {
+                utter.voice = this.swedishVoice;
+            }
+            utter.lang = 'sv-SE';
+            utter.pitch = pitch;
+            utter.rate = rate;
+            utter.volume = 1.0;
+            window.speechSynthesis.speak(utter);
+            this.lastSpeechTime = now;
+        } catch (e) {
+            // Ignore speech synthesis errors on restricted browsers
+        }
+    }
+
+    playTone(freq, type, duration, vol = 0.12, endFreq = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) {
+                osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        } catch (e) {}
+    }
+
+    startEngineHum() {
+        if (!this.ctx || this.engineOsc) return;
+        try {
+            this.engineOsc = this.ctx.createOscillator();
+            this.engineGain = this.ctx.createGain();
+            this.engineOsc.type = 'sawtooth';
+            this.engineOsc.frequency.value = 48;
+            this.engineGain.gain.value = 0.0;
+            this.engineOsc.connect(this.engineGain);
+            this.engineGain.connect(this.ctx.destination);
+            this.engineOsc.start();
+        } catch (e) {}
+    }
+
+    updateEngine(speedRatio, isRunning) {
+        if (!this.ctx || !this.engineOsc || !this.engineGain) return;
+        const now = this.ctx.currentTime;
+        if (this.muted || !isRunning) {
+            this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+            return;
+        }
+        const targetFreq = 44 + speedRatio * 75;
+        const targetGain = 0.025 + speedRatio * 0.035;
+        this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.08);
+        this.engineGain.gain.setTargetAtTime(targetGain, now, 0.08);
+    }
+
+    // Rhythmic synth beat matching the viral "Britt-Marie, kör för fan!" speech cadence:
+    // "Britt-Ma-rie (rest) KÖR FÖR FAN! (rest)" -> 8-step rhythmic loop
+    startBgm() {
+        if (this.muted) return;
+        this.init();
+        this.stopBgm();
+        this.bgmStep = 0;
+
+        // Cadence pattern:
+        // Step 0: "Britt-" (G3)
+        // Step 1: "-Ma-"   (G3)
+        // Step 2: "-rie"   (A#3)
+        // Step 3: (pause)
+        // Step 4: "KÖR"    (C4)
+        // Step 5: "FÖR"    (D4)
+        // Step 6: "FAN!"   (G4 punch!)
+        // Step 7: (pause)
+        const bassPattern = [98, 98, 116.54, 0, 130.81, 146.83, 196.00, 0];
+        const leadPattern = [392, 392, 466.16, 0, 523.25, 587.33, 783.99, 0];
+
+        this.bgmInterval = setInterval(() => {
+            if (this.muted || !state.running) return;
+            const s = this.bgmStep % 8;
+
+            // Punchy kick on 0 and 4
+            if (s === 0 || s === 4) {
+                this.playTone(130, 'sine', 0.12, 0.2, 36);
+            }
+            // Hi-hat tick
+            if (s % 2 === 1) {
+                this.playTone(950, 'triangle', 0.03, 0.025);
+            }
+
+            // "Britt-Ma-rie, kör för fan!" melody cadence
+            if (bassPattern[s] > 0) {
+                this.playTone(bassPattern[s], 'sawtooth', 0.14, 0.075);
+                const accent = (s === 6) ? 0.08 : 0.045;
+                const dur = (s === 6) ? 0.22 : 0.12;
+                this.playTone(leadPattern[s], 'square', dur, accent);
+            }
+
+            this.bgmStep++;
+        }, 185);
+    }
+
+    stopBgm() {
+        if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+        }
+    }
+
+    sfxCrash() {
+        // Dramatic crash noise + tire screech + vocal "FAN!"
+        this.playTone(160, 'sawtooth', 0.4, 0.28, 28);
+        this.playTone(920, 'square', 0.25, 0.14, 420);
+        this.speak("FAN!", true, 0.85, 1.25);
+    }
+
+    sfxHonk() {
+        // Volvo 240 dual-tone horn
+        this.playTone(330, 'sawtooth', 0.24, 0.14);
+        this.playTone(415, 'sawtooth', 0.24, 0.14);
+    }
+
+    sfxPickup() {
+        this.playTone(523.25, 'sine', 0.09, 0.15);
+        setTimeout(() => this.playTone(783.99, 'sine', 0.15, 0.15), 70);
+    }
+
+    sfxWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'triangle', 0.22, 0.16), i * 110);
+        });
+        this.speak("Snyggt kört Britt-Marie! Vi hann till ICA Maxi!", true, 1.1, 1.1);
+    }
+}
+
+const audio = new SwedishSoundEngine();
+
+// ==========================================
+// 2. GAME STATE & CONFIGURATION
+// ==========================================
+const GOAL_METERS = 1000;
+const START_TIME = 45.0;
+
+const SLOW_QUOTES = [
+    "BRITT-MARIE, KÖR FÖR FAN!",
+    "GASA DÅ BRITT-MARIE!",
+    "DET ÄR GRÖNT, KÖR FÖR HELVETE!",
+    "VI HINNER ALDRIG TILL ICA MAXI!",
+    "TRYCK PÅ GASEN DÅ!",
+    "SNIGELN KÖR JU OM OSS, KÖR!"
+];
+
+const CRASH_QUOTES = [
+    "FAN!! SE DIG FÖR BRITT-MARIE!",
+    "FAN! DET DÄR VAR JU EN ÄLG!",
+    "FAN OCKSÅ! MIN KAFFEKOPP!",
+    "FAN! VÄJ FÖR EPA-TRAKTORN!"
+];
+
+const state = {
+    running: false,
+    distance: 0,
+    timeLeft: START_TIME,
+    speed: 0,          // km/h (0 to 150)
+    targetSpeed: 75,
+    panic: 0,          // 0 to 100%
+    crashes: 0,
+    hasShield: false,  // Wunderbaum shield
+    boostTimer: 0,
+    invulnTimer: 0,
+    shakeTimer: 0,
+    slowTimer: 0,
+    lane: 1,           // 0, 1, 2
+    carX: 0,
+    targetCarX: 0,
+    carTilt: 0,
+    roadScroll: 0,
+    spawnTimer: 0,
+    entities: [],
+    popups: [],
+    particles: [],
+    keys: { left: false, right: false, gas: false, brake: false }
+};
+
+// ==========================================
+// 3. DOM & CANVAS SETUP
+// ==========================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const dom = {
+    hudTime: document.getElementById('hud-time'),
+    hudSpeed: document.getElementById('hud-speed'),
+    barDist: document.getElementById('bar-dist'),
+    textDist: document.getElementById('text-dist'),
+    barPanic: document.getElementById('bar-panic'),
+    textPanic: document.getElementById('text-panic'),
+    husbandAvatar: document.getElementById('husband-avatar'),
+    speechBubble: document.getElementById('speech-bubble'),
+    screenStart: document.getElementById('screen-start'),
+    screenEnd: document.getElementById('screen-end'),
+    endBadge: document.getElementById('end-badge'),
+    endTitle: document.getElementById('end-title'),
+    endQuote: document.getElementById('end-quote'),
+    licenseEmoji: document.getElementById('license-emoji'),
+    resDist: document.getElementById('res-dist'),
+    resTime: document.getElementById('res-time'),
+    resCrashes: document.getElementById('res-crashes'),
+    resRank: document.getElementById('res-rank'),
+    shareMsg: document.getElementById('share-msg')
+};
+
+let width = 0, height = 0, roadLeft = 0, roadWidth = 0, laneWidth = 0;
+
+function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    width = rect.width;
+    height = rect.height;
+    roadWidth = Math.min(width * 0.78, 380);
+    roadLeft = (width - roadWidth) / 2;
+    laneWidth = roadWidth / 3;
+
+    state.targetCarX = laneCenter(state.lane);
+    if (state.carX === 0) state.carX = state.targetCarX;
+}
+
+function laneCenter(lane) {
+    return roadLeft + lane * laneWidth + laneWidth / 2;
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+// ==========================================
+// 4. HELPER FUNCTIONS (SPEECH, POPUPS, FX)
+// ==========================================
+function setHusbandSpeech(text, yelling = false, speakAudio = false, priority = false) {
+    dom.speechBubble.textContent = `"${text}"`;
+    if (yelling) {
+        dom.speechBubble.classList.add('yelling');
+        dom.husbandAvatar.classList.add('shake-angry');
+    } else {
+        dom.speechBubble.classList.remove('yelling');
+        dom.husbandAvatar.classList.remove('shake-angry');
+    }
+    if (speakAudio) {
+        audio.speak(text, priority, yelling ? 1.15 : 1.0, yelling ? 1.2 : 1.08);
+    }
+}
+
+function addPopup(x, y, text, color = '#FECB00', scale = 1.0) {
+    state.popups.push({
+        x, y, text, color, scale, life: 1.15, vy: -65
+    });
+}
+
+function addParticles(x, y, colors, count = 16) {
+    for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 50 + Math.random() * 180;
+        state.particles.push({
+            x, y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            size: 4 + Math.random() * 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 0.45 + Math.random() * 0.35
+        });
+    }
+}
+
+// ==========================================
+// 5. GAME FLOW & CONTROLS
+// ==========================================
+function startGame() {
+    audio.init();
+    state.running = true;
+    state.distance = 0;
+    state.timeLeft = START_TIME;
+    state.speed = 65;
+    state.panic = 10;
+    state.crashes = 0;
+    state.hasShield = false;
+    state.boostTimer = 0;
+    state.invulnTimer = 0;
+    state.shakeTimer = 0;
+    state.slowTimer = 0;
+    state.lane = 1;
+    state.targetCarX = laneCenter(1);
+    state.carX = state.targetCarX;
+    state.carTilt = 0;
+    state.entities = [];
+    state.popups = [];
+    state.particles = [];
+    state.spawnTimer = 0.7;
+
+    dom.screenStart.classList.add('hidden');
+    dom.screenEnd.classList.add('hidden');
+    dom.shareMsg.textContent = '';
+
+    setHusbandSpeech("BRITT-MARIE, KÖR FÖR FAN! VI SKA TILL ICA MAXI!", true, true, true);
+    audio.sfxHonk();
+    audio.startBgm();
+}
+
+function steer(dir) {
+    if (!state.running) return;
+    const next = Math.max(0, Math.min(2, state.lane + dir));
+    if (next !== state.lane) {
+        state.lane = next;
+        state.targetCarX = laneCenter(next);
+        state.carTilt = dir * 0.22;
+        audio.playTone(230, 'triangle', 0.06, 0.07, 300);
+    }
+}
+
+function finishGame(won, reason) {
+    state.running = false;
+    audio.stopBgm();
+    audio.updateEngine(0, false);
+
+    const distRounded = Math.min(GOAL_METERS, Math.round(state.distance));
+    const timeUsed = (START_TIME - Math.max(0, state.timeLeft)).toFixed(1);
+
+    dom.resDist.textContent = `${distRounded} m`;
+    dom.resTime.textContent = `${timeUsed}s`;
+    dom.resCrashes.textContent = `${state.crashes} st`;
+
+    if (won) {
+        audio.sfxWin();
+        dom.endBadge.textContent = "🛒 MÅL UPPNÅTT: ICA MAXI!";
+        dom.endTitle.textContent = "GRATTIS BRITT-MARIE!";
+        dom.endQuote.textContent = `"Snyggt kört Britt-Marie! Nu hinner vi köpa falukorv och kaffe!"`;
+        dom.licenseEmoji.textContent = "🏆👵";
+
+        if (state.crashes === 0 && state.timeLeft >= 12) {
+            dom.resRank.textContent = "🇸🇪 RALLY-BRITT-MARIE (ELIT!)";
+        } else {
+            dom.resRank.textContent = "✅ GODKÄNT KÖRKORT!";
+        }
+    } else {
+        audio.sfxCrash();
+        dom.endBadge.textContent = "❌ MISSLYCKAT UPPDRAG";
+        if (reason === 'PANIC') {
+            dom.endTitle.textContent = "MAKEN FICK UTBROTT!";
+            dom.endQuote.textContent = `"MEN BRITT-MARIE, DU KÖR JU SOM EN SNIGEL! KÖR FÖR FAN!"`;
+            dom.licenseEmoji.textContent = "🤬👴";
+            dom.resRank.textContent = "🐌 SÖNDAGSBILIST (30 KM/H)";
+        } else {
+            dom.endTitle.textContent = "ICA MAXI STÄNGDE!";
+            dom.endQuote.textContent = `"FAN OCKSÅ BRITT-MARIE, NU FÅR VI ÄTA KNÄCKEBRÖD IGEN!"`;
+            dom.licenseEmoji.textContent = "🚫🪪";
+            dom.resRank.textContent = "🚨 INDRAGET KÖRKORT!";
+        }
+    }
+
+    dom.screenEnd.classList.remove('hidden');
+}
+
+// ==========================================
+// 6. OBSTACLES & POWER-UPS SPAWNER
+// ==========================================
+const OBSTACLES = [
+    { type: 'MOOSE', label: 'ÄLG!', w: 54, h: 52, emoji: '🫎' },
+    { type: 'EPA', label: 'EPA 30', w: 50, h: 74, emoji: '🚜' },
+    { type: 'WALKER', label: 'PENSIONÄR', w: 46, h: 48, emoji: '🧑‍🦯' },
+    { type: 'WORK', label: 'VÄGARBETE', w: 54, h: 40, emoji: '🚧' }
+];
+
+const POWERUPS = [
+    { type: 'COFFEE', label: 'KAFFE + BULLE!', w: 42, h: 42, emoji: '☕' },
+    { type: 'WUNDERBAUM', label: 'WUNDERBAUM SKÖLD!', w: 42, h: 42, emoji: '🌲' }
+];
+
+function spawnRow() {
+    const lanes = [0, 1, 2];
+    for (let i = lanes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+    }
+
+    const obstacleCount = (state.distance > 300 && Math.random() < 0.45) ? 2 : 1;
+
+    for (let i = 0; i < obstacleCount; i++) {
+        const spec = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)];
+        state.entities.push({
+            kind: 'OBSTACLE',
+            ...spec,
+            lane: lanes[i],
+            x: laneCenter(lanes[i]),
+            y: -80 - i * 25,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+
+    // Spawn power-up in the guaranteed free lane
+    if (Math.random() < 0.55) {
+        const pSpec = POWERUPS[Math.random() < 0.72 ? 0 : 1];
+        const safeLane = lanes[obstacleCount];
+        state.entities.push({
+            kind: 'POWERUP',
+            ...pSpec,
+            lane: safeLane,
+            x: laneCenter(safeLane),
+            y: -105,
+            phase: 0
+        });
+    }
+}
+
+// ==========================================
+// 7. MAIN UPDATE LOOP
+// ==========================================
+function update(dt) {
+    if (!state.running) return;
+
+    // Timers
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        updateHud();
+        finishGame(false, 'TIME');
+        return;
+    }
+
+    if (state.invulnTimer > 0) state.invulnTimer -= dt;
+    if (state.shakeTimer > 0) state.shakeTimer -= dt;
+    if (state.boostTimer > 0) state.boostTimer -= dt;
+
+    // Acceleration & Braking
+    const maxKmh = state.boostTimer > 0 ? 155 : 125;
+    if (state.keys.gas || state.boostTimer > 0) {
+        state.speed = Math.min(maxKmh, state.speed + 68 * dt);
+    } else if (state.keys.brake) {
+        state.speed = Math.max(15, state.speed - 95 * dt);
+    } else {
+        // Gradual coasting slowdown if player stops pressing Gas!
+        state.speed = Math.max(25, state.speed - 24 * dt);
+    }
+
+    audio.updateEngine(state.speed / 140, true);
+
+    // Distance progression (100 km/h ~= 27.8 m/s)
+    const metersPerSec = state.speed * 0.30;
+    state.distance += metersPerSec * dt;
+
+    if (state.distance >= GOAL_METERS) {
+        state.distance = GOAL_METERS;
+        updateHud();
+        finishGame(true, 'WIN');
+        return;
+    }
+
+    // Husband Panic Mechanic when driving too slowly (< 65 km/h)
+    if (state.speed < 65 && state.boostTimer <= 0) {
+        state.panic = Math.min(100, state.panic + (65 - state.speed) * 0.34 * dt);
+        state.slowTimer += dt;
+        if (state.slowTimer > 2.2) {
+            state.slowTimer = 0;
+            const quote = SLOW_QUOTES[Math.floor(Math.random() * SLOW_QUOTES.length)];
+            setHusbandSpeech(quote, true, true, false);
+        }
+    } else {
+        state.panic = Math.max(0, state.panic - 9 * dt);
+        state.slowTimer = 0;
+        if (state.panic < 35 && Math.random() < 0.01) {
+            setHusbandSpeech("BRA DÄR BRITT-MARIE! HÅLL FARTEN TILL ICA!", false, false);
+        }
+    }
+
+    if (state.panic >= 100) {
+        updateHud();
+        finishGame(false, 'PANIC');
+        return;
+    }
+
+    // Smooth steering
+    state.carX += (state.targetCarX - state.carX) * Math.min(1, dt * 15);
+    state.carTilt *= Math.pow(0.04, dt);
+
+    // Road scroll speed in pixels/sec
+    const pxSpeed = 140 + state.speed * 5.2;
+    state.roadScroll = (state.roadScroll + pxSpeed * dt) % 80;
+
+    // Spawn obstacles/powerups
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+        spawnRow();
+        state.spawnTimer = Math.max(0.65, 1.55 - (state.speed / 160));
+    }
+
+    const carY = height - 88;
+    const carW = 44;
+    const carH = 72;
+
+    // Update entities & collisions
+    for (let i = state.entities.length - 1; i >= 0; i--) {
+        const e = state.entities[i];
+        const relSpeed = (e.type === 'EPA') ? pxSpeed * 0.68 : pxSpeed;
+        e.y += relSpeed * dt;
+        e.phase += dt * 4;
+
+        if (e.type === 'MOOSE') {
+            e.x = laneCenter(e.lane) + Math.sin(e.phase) * 9;
+        }
+
+        const dx = Math.abs(e.x - state.carX);
+        const dy = Math.abs(e.y - carY);
+
+        if (dx < (e.w + carW) * 0.42 && dy < (e.h + carH) * 0.42) {
+            if (e.kind === 'POWERUP') {
+                audio.sfxPickup();
+                if (e.type === 'COFFEE') {
+                    state.boostTimer = 3.2;
+                    state.panic = Math.max(0, state.panic - 25);
+                    addPopup(e.x, e.y - 15, "☕ FIKA-TURBO! -25% PANIK", "#4ade80", 1.05);
+                    setHusbandSpeech("ÅH, GEVALIA! KÖR FÖR FAN BRITTAN!", false, true, false);
+                } else {
+                    state.hasShield = true;
+                    addPopup(e.x, e.y - 15, "🌲 WUNDERBAUM-SKÖLD!", "#38bdf8", 1.05);
+                }
+                addParticles(e.x, e.y, ['#FECB00', '#4ade80', '#ffffff'], 14);
+                state.entities.splice(i, 1);
+                continue;
+            } else if (e.kind === 'OBSTACLE') {
+                if (state.invulnTimer <= 0) {
+                    if (state.hasShield) {
+                        state.hasShield = false;
+                        state.invulnTimer = 1.2;
+                        audio.playTone(400, 'sine', 0.2, 0.15, 180);
+                        addPopup(state.carX, carY - 35, "🌲 WUNDERBAUM RÄDDADE OSS!", "#38bdf8", 1.1);
+                        addParticles(e.x, e.y, ['#4ade80', '#FECB00'], 16);
+                    } else {
+                        // HIT OBSTACLE -> SHOUT "FAN!" + COMIC BUBBLE + SLOWDOWN
+                        state.crashes++;
+                        state.invulnTimer = 1.4;
+                        state.shakeTimer = 0.45;
+                        state.speed = Math.max(25, state.speed * 0.42);
+                        state.panic = Math.min(100, state.panic + 18);
+
+                        audio.sfxCrash();
+                        const crashText = CRASH_QUOTES[Math.floor(Math.random() * CRASH_QUOTES.length)];
+                        setHusbandSpeech(crashText, true, false);
+                        addPopup(state.carX, carY - 40, "💥 FAN!!", "#ef4444", 1.65);
+                        addParticles(state.carX, carY, ['#ef4444', '#f97316', '#facc15', '#ffffff'], 24);
+                    }
+                    state.entities.splice(i, 1);
+                    continue;
+                }
+            }
+        }
+
+        if (e.y > height + 100) {
+            state.entities.splice(i, 1);
+        }
+    }
+
+    // Update popups & particles
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+        const p = state.popups[i];
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.popups.splice(i, 1);
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+
+    updateHud();
+}
+
+function updateHud() {
+    dom.hudTime.textContent = `${state.timeLeft.toFixed(1)}s`;
+    dom.hudTime.style.color = state.timeLeft < 10 ? '#ef4444' : '#FECB00';
+
+    const kmh = Math.round(state.speed);
+    dom.hudSpeed.textContent = `${kmh} km/h`;
+    dom.hudSpeed.style.color = kmh < 65 ? '#ef4444' : (state.boostTimer > 0 ? '#4ade80' : '#ffffff');
+
+    const distPct = Math.min(100, (state.distance / GOAL_METERS) * 100);
+    dom.barDist.style.width = `${distPct}%`;
+    dom.textDist.textContent = `${Math.floor(state.distance)} / ${GOAL_METERS} m`;
+
+    const panicPct = Math.min(100, Math.round(state.panic));
+    dom.barPanic.style.width = `${panicPct}%`;
+    dom.textPanic.textContent = `PANIK: ${panicPct}%`;
+}
+
+// ==========================================
+// 8. CANVAS RENDERER
+// ==========================================
+function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}
+
+function drawVolvo(x, y, tilt) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 14) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+    }
+
+    const w = 46, h = 78;
+
+    // Wunderbaum shield aura
+    if (state.hasShield) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 50, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Boost flames
+    if (state.boostTimer > 0) {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(-12, h / 2);
+        ctx.lineTo(-8, h / 2 + 18 + Math.random() * 14);
+        ctx.lineTo(-4, h / 2);
+        ctx.moveTo(4, h / 2);
+        ctx.lineTo(8, h / 2 + 18 + Math.random() * 14);
+        ctx.lineTo(12, h / 2);
+        ctx.fill();
+    }
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    roundRect(ctx, -w / 2 + 4, -h / 2 + 5, w, h, 7);
+    ctx.fill();
+
+    // Boxy Classic Swedish Volvo 240 Red/Blue
+    ctx.fillStyle = '#dc2626';
+    roundRect(ctx, -w / 2, -h / 2, w, h, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Windshield & Rear Window
+    ctx.fillStyle = '#0f172a';
+    roundRect(ctx, -w / 2 + 5, -h / 2 + 15, w - 10, 14, 2);
+    ctx.fill();
+    roundRect(ctx, -w / 2 + 6, h / 2 - 17, w - 12, 11, 2);
+    ctx.fill();
+
+    // Roof & Roof Rack
+    ctx.fillStyle = '#b91c1c';
+    roundRect(ctx, -w / 2 + 5, -h / 2 + 31, w - 10, 28, 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 3, -4);
+    ctx.lineTo(w / 2 - 3, -4);
+    ctx.moveTo(-w / 2 + 3, 12);
+    ctx.lineTo(w / 2 - 3, 12);
+    ctx.stroke();
+
+    // Headlight beams
+    const grad = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 - 55);
+    grad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+    grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 4, -h / 2);
+    ctx.lineTo(-w / 2 - 12, -h / 2 - 55);
+    ctx.lineTo(w / 2 + 12, -h / 2 - 55);
+    ctx.lineTo(w / 2 - 4, -h / 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawEntity(e) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    if (e.kind === 'OBSTACLE') {
+        if (e.type === 'EPA') {
+            // EPA-traktor with LGF 30 triangle
+            ctx.fillStyle = '#1d4ed8';
+            roundRect(ctx, -24, -36, 48, 72, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // LGF Triangle
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 6);
+            ctx.lineTo(-13, 28);
+            ctx.lineTo(13, 28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 9px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('30', 0, 25);
+        } else {
+            ctx.font = '40px serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(e.emoji, 0, 0);
+
+            ctx.fillStyle = '#dc2626';
+            roundRect(ctx, -26, -34, 52, 14, 4);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 8px sans-serif';
+            ctx.fillText(e.label, 0, -27);
+        }
+    } else {
+        const bob = Math.sin(e.phase) * 4;
+        ctx.translate(0, bob);
+        ctx.fillStyle = 'rgba(254, 203, 0, 0.3)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '30px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.emoji, 0, 0);
+    }
+
+    ctx.restore();
+}
+
+function render() {
+    ctx.save();
+
+    if (state.shakeTimer > 0) {
+        ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
+    }
+
+    // Swedish summer grass & trees
+    ctx.fillStyle = '#1e4620';
+    ctx.fillRect(0, 0, width, height);
+
+    const treeGap = 115;
+    const treeOffset = (state.distance * 14) % treeGap;
+    ctx.font = '26px serif';
+    ctx.textAlign = 'center';
+    for (let y = -treeGap + treeOffset; y < height + treeGap; y += treeGap) {
+        ctx.fillText('🌲', roadLeft * 0.48, y);
+        ctx.fillText('🌲', roadLeft + roadWidth + (width - (roadLeft + roadWidth)) * 0.52, y + 50);
+    }
+
+    // Asphalt Road
+    ctx.fillStyle = '#272c38';
+    ctx.fillRect(roadLeft, 0, roadWidth, height);
+
+    // Swedish Yellow Edge Lines
+    ctx.fillStyle = '#FECB00';
+    ctx.fillRect(roadLeft, 0, 5, height);
+    ctx.fillRect(roadLeft + roadWidth - 5, 0, 5, height);
+
+    // Lane Dividers
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let lane = 1; lane < 3; lane++) {
+        const lx = roadLeft + lane * laneWidth - 2;
+        for (let y = -80 + state.roadScroll; y < height; y += 80) {
+            ctx.fillRect(lx, y, 4, 42);
+        }
+    }
+
+    // ICA MAXI FINISH LINE BANNER when within last 70 meters!
+    const metersLeft = GOAL_METERS - state.distance;
+    if (metersLeft <= 70) {
+        const finishY = (height - 90) - (metersLeft * 12);
+        // Checkered road strip
+        const sq = 16;
+        for (let x = roadLeft; x < roadLeft + roadWidth; x += sq) {
+            const isEven = Math.floor((x - roadLeft) / sq) % 2 === 0;
+            ctx.fillStyle = isEven ? '#ffffff' : '#0f172a';
+            ctx.fillRect(x, finishY, sq, sq);
+            ctx.fillStyle = isEven ? '#0f172a' : '#ffffff';
+            ctx.fillRect(x, finishY + sq, sq, sq);
+        }
+        // ICA MAXI Overhead Sign
+        ctx.fillStyle = '#e3000b';
+        roundRect(ctx, roadLeft + 10, finishY - 34, roadWidth - 20, 28, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🛒 ICA MAXI — MÅL!', roadLeft + roadWidth / 2, finishY - 15);
+    }
+
+    // Draw Entities & Player Volvo
+    for (const e of state.entities) drawEntity(e);
+    drawVolvo(state.carX, height - 88, state.carTilt);
+
+    // Draw Particles
+    for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // Draw Comic Popups ("💥 FAN!!" etc.)
+    for (const p of state.popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p.life * 1.3);
+        ctx.translate(p.x, p.y);
+        ctx.scale(p.scale, p.scale);
+        ctx.font = '900 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 5;
+        ctx.strokeText(p.text, 0, 0);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, 0, 0);
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+// ==========================================
+// 9. LOOP & EVENT LISTENERS
+// ==========================================
+let lastTs = 0;
+function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+}
+
+// Keyboard input
+window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') {
+        e.preventDefault();
+        steer(-1);
+    } else if (k === 'arrowright' || k === 'd') {
+        e.preventDefault();
+        steer(1);
+    } else if (k === 'arrowup' || k === 'w') {
+        e.preventDefault();
+        state.keys.gas = true;
+        document.getElementById('ctrl-gas').classList.add('pressed');
+    } else if (k === 'arrowdown' || k === 's') {
+        e.preventDefault();
+        state.keys.brake = true;
+        document.getElementById('ctrl-brake').classList.add('pressed');
+    } else if (k === 'h') {
+        audio.init();
+        audio.sfxHonk();
+        setHusbandSpeech("BRITT-MARIE, KÖR FÖR FAN!", true, true, true);
+    } else if (k === 'enter' && !state.running) {
+        startGame();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowup' || k === 'w') {
+        state.keys.gas = false;
+        document.getElementById('ctrl-gas').classList.remove('pressed');
+    } else if (k === 'arrowdown' || k === 's') {
+        state.keys.brake = false;
+        document.getElementById('ctrl-brake').classList.remove('pressed');
+    }
+});
+
+// Touch / Mouse Hold Bindings for Gas & Brake
+function bindHold(el, keyName) {
+    const down = (e) => { e.preventDefault(); state.keys[keyName] = true; el.classList.add('pressed'); };
+    const up = (e) => { e.preventDefault(); state.keys[keyName] = false; el.classList.remove('pressed'); };
+    el.addEventListener('mousedown', down);
+    el.addEventListener('mouseup', up);
+    el.addEventListener('mouseleave', up);
+    el.addEventListener('touchstart', down, { passive: false });
+    el.addEventListener('touchend', up, { passive: false });
+}
+
+bindHold(document.getElementById('ctrl-gas'), 'gas');
+bindHold(document.getElementById('ctrl-brake'), 'brake');
+
+document.getElementById('ctrl-left').addEventListener('click', () => steer(-1));
+document.getElementById('ctrl-right').addEventListener('click', () => steer(1));
+
+// Swipe steering on canvas
+let touchStartX = null;
+canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length) touchStartX = e.touches[0].clientX;
+}, { passive: true });
+canvas.addEventListener('touchend', (e) => {
+    if (touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 24) steer(dx > 0 ? 1 : -1);
+    touchStartX = null;
+}, { passive: true });
+
+// Buttons
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+
+document.getElementById('btn-horn').addEventListener('click', () => {
+    audio.init();
+    audio.sfxHonk();
+    if (state.running) {
+        setHusbandSpeech("BRITT-MARIE, KÖR FÖR FAN!", true, true, true);
+    }
+});
+
+document.getElementById('btn-mute').addEventListener('click', (e) => {
+    const isMuted = audio.toggleMute();
+    e.target.textContent = isMuted ? '🔇' : '🔊';
+});
+
+document.getElementById('btn-share').addEventListener('click', () => {
+    const text = `🇸🇪 BRITT-MARIE: KÖR FÖR FAN!\n🛒 Sträcka: ${dom.resDist.textContent} | Krockar: ${dom.resCrashes.textContent}\n🪪 Körkortsbetyg: ${dom.resRank.textContent}`;
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+        document.execCommand('copy');
+        dom.shareMsg.textContent = '✅ Resultat kopierat!';
+    } catch (err) {
+        dom.shareMsg.textContent = 'Kunde inte kopiera.';
+    }
+    document.body.removeChild(ta);
+});
+
+window.onload = () => {
+    resize();
+    requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
